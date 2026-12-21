@@ -1,5 +1,5 @@
 
-import os
+
 import requests
 
 API_URL = "https://www.federalregister.gov/api/v1/documents.json"
@@ -11,20 +11,39 @@ def check_dv2028():
         "order": "newest"
     }
 
-    headers = {
-    "User-Agent": "Mozilla/5.0 (compatible; GreenCardMonitor/1.0)",
-    "Accept": "text/html,application/xhtml+xml",
-    "Accept-Language": "en-US,en;q=0.9"
-}
+    response = requests.get(
+        API_URL,
+        params=params,
+        timeout=30
+    )
 
-response = requests.get(
-    API_URL,
-    params=params,
-    headers={
-        "User-Agent": "GreenCardMonitor/1.0"
-    },
-    timeout=30
-)
+    response.raise_for_status()
+    data = response.json()
 
-response.raise_for_status()
-data = response.json()
+    documents = data.get("results", [])
+
+    print("Federal Register API connected!")
+    print("Documents found:", len(documents))
+
+    for doc in documents:
+        title = doc.get("title", "")
+        abstract = doc.get("abstract", "")
+        text = (title + " " + abstract).lower()
+
+        print("Document:", title)
+        print("Date:", doc.get("publication_date", "Unknown"))
+
+        if (
+            ("dv-2028" in text or
+             ("2028" in text and "diversity visa" in text))
+            and any(word in text for word in
+                    ["registration", "entry period", "entries"])
+        ):
+            print("POTENTIAL DV-2028 ANNOUNCEMENT")
+            print("Link:", doc.get("html_url", ""))
+
+def main():
+    check_dv2028()
+
+if __name__ == "__main__":
+    main()
