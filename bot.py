@@ -11,12 +11,17 @@ def check_dv2028():
         "order": "newest"
     }
 
-    response = requests.get(
-        API_URL,
-        params=params,
-        headers={"User-Agent": "GreenCard-Reveille/1.0"},
-        timeout=30
-    )
+    headers = {
+    "User-Agent": "Mozilla/5.0 (compatible; GreenCardMonitor/1.0)",
+    "Accept": "text/html,application/xhtml+xml",
+    "Accept-Language": "en-US,en;q=0.9"
+}
+
+response = requests.get(
+    url,
+    headers=headers,
+    timeout=30
+)
 
     response.raise_for_status()
     data = response.json()
