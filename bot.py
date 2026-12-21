@@ -18,43 +18,13 @@ def check_dv2028():
 }
 
 response = requests.get(
-    url,
-    headers=headers,
+    API_URL,
+    params=params,
+    headers={
+        "User-Agent": "GreenCardMonitor/1.0"
+    },
     timeout=30
 )
 
-    response.raise_for_status()
-    data = response.json()
-
-    documents = data.get("results", data.get("documents", []))
-
-    print("Federal Register API connected!")
-    print("Documents found:", len(documents))
-
-    for doc in documents:
-        title = doc.get("title", "")
-        abstract = doc.get("abstract", "")
-        text = (title + " " + abstract).lower()
-
-        print("Document:", title)
-        print("Date:", doc.get("publication_date", "Unknown"))
-
-        if (
-            ("dv-2028" in text or
-             ("2028" in text and "diversity visa" in text))
-            and
-            any(word in text for word in
-                ["registration", "entry period", "entries"])
-        ):
-            print("POTENTIAL DV-2028 ANNOUNCEMENT")
-            print("Link:", doc.get("html_url", ""))
-
-def main():
-    try:
-        check_dv2028()
-    except Exception as error:
-        print("Monitoring error:", error)
-        raise
-
-if __name__ == "__main__":
-    main()
+response.raise_for_status()
+data = response.json()
