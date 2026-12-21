@@ -63,8 +63,6 @@ def main():
 
     print("Monitoring completed.")
 
-if __name__ == "__main__":
-    main()
 response = requests.post(
     f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
     data={
