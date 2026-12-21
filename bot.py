@@ -26,9 +26,10 @@ def check_dv2028():
     print("Documents found:", len(documents))
 
     for doc in documents:
-        title = doc.get("title", "")
-        abstract = doc.get("abstract", "")
-        text = (title + " " + abstract).lower()
+title = doc.get("title") or ""
+abstract = doc.get("abstract") or ""
+
+text = (title + " " + abstract).lower()
 
         print("Document:", title)
         print("Date:", doc.get("publication_date", "Unknown"))
