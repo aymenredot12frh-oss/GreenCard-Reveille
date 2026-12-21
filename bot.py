@@ -1,76 +1,55 @@
 
 import os
 import requests
-from html.parser import HTMLParser
 
-BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
-CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
+API_URL = "https://www.federalregister.gov/api/v1/documents.json"
 
-URLS = [
-    "https://travel.state.gov/content/travel/en/us-visas/immigrate/diversity-visa-program-entry.html",
-    "https://travel.state.gov/content/travel/en/News/visas-news.html"
-]
+def check_dv2028():
+    params = {
+        "conditions[term]": "Diversity Visa",
+        "per_page": 100,
+        "order": "newest"
+    }
 
-def get_text(url):
-    response = requests.get(url, timeout=30)
+    response = requests.get(
+        API_URL,
+        params=params,
+        headers={"User-Agent": "GreenCard-Reveille/1.0"},
+        timeout=30
+    )
+
     response.raise_for_status()
+    data = response.json()
 
-    class TextParser(HTMLParser):
-        def __init__(self):
-            super().__init__()
-            self.parts = []
+    documents = data.get("results", data.get("documents", []))
 
-        def handle_data(self, data):
-            self.parts.append(data)
+    print("Federal Register API connected!")
+    print("Documents found:", len(documents))
 
-    parser = TextParser()
-    parser.feed(response.text)
-    return " ".join(parser.parts).lower()
+    for doc in documents:
+        title = doc.get("title", "")
+        abstract = doc.get("abstract", "")
+        text = (title + " " + abstract).lower()
+
+        print("Document:", title)
+        print("Date:", doc.get("publication_date", "Unknown"))
+
+        if (
+            ("dv-2028" in text or
+             ("2028" in text and "diversity visa" in text))
+            and
+            any(word in text for word in
+                ["registration", "entry period", "entries"])
+        ):
+            print("POTENTIAL DV-2028 ANNOUNCEMENT")
+            print("Link:", doc.get("html_url", ""))
 
 def main():
-    keywords = [
-        "dv-2028",
-        "entries will be accepted",
-        "entry period"
-    ]
+    try:
+        check_dv2028()
+    except Exception as error:
+        print("Monitoring error:", error)
+        raise
 
-    found = False
-
-    for url in URLS:
-        try:
-            page = get_text(url)
-
-            if all(word in page for word in keywords):
-                found = True
-                break
-
-        except Exception as error:
-            print("Check failed:", error)
-
-    if found:
-        message = (
-            "🇺🇸 Green Card Alert!\n\n"
-            "Check the official DV-2028 registration information.\n"
-            "Open the official website:\n"
-            "https://dvprogram.state.gov/"
-        )
-
-        requests.post(
-            f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
-            data={"chat_id": CHAT_ID, "text": message},
-            timeout=20
-        ).raise_for_status()
-
-    print("Monitoring completed.")
-
-response = requests.post(
-    f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
-    data={
-        "chat_id": CHAT_ID,
-        "text": "✅ Green Card Bot is connected!"
-    },
-    timeout=20
-)
-
-print(response.status_code)
-print(response.text)
+if __name__ == "__main__":
+    main()
